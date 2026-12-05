@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Moon, Sun } from 'lucide-react';
-import { Language, projects, services, translations } from '@/data';
+import { Language, pricingOffers, projects, services, translations } from '@/data';
 
 type Theme = 'dark' | 'light';
-type Page = 'home' | 'projects' | 'services' | 'pricing' | 'contact' | 'faq';
 
-const pageIndexes: Page[] = ['home', 'services', 'projects', 'pricing', 'contact'];
+const navigationSectionIds = ['home', 'about', 'services', 'projects', 'pricing', 'testimonials'] as const;
+const scrollSectionIds = [...navigationSectionIds, 'faq', 'contact'] as const;
+type SectionId = (typeof scrollSectionIds)[number];
 const languages: Language[] = ['fr', 'en', 'ar'];
 const projectCategories = ['Web', 'Branding', 'Social'] as const;
-const whatsappNumber = '212718738080';
-const whatsappDisplay = '+212 718 738080';
-const instagramHandle = '@noviq.digital_';
-const instagramUrl = 'https://instagram.com/noviq.digital_';
+const whatsappNumber = '212635410706';
+const whatsappDisplay = '+212 635 410706';
+const instagramHandle = '@aveniq.bolt';
+const instagramUrl = 'https://www.instagram.com/aveniq.bolt?evlk=MWVvaDh4enNrNW02OA%3D%3D&utm_source=qr';
 function Logo() {
   return <img className="logo" src="/aveniq-logo-transparent.png" alt="Aveniq" />;
 }
@@ -43,7 +44,7 @@ function App() {
     const saved = localStorage.getItem('aveniq-theme');
     return saved === 'dark' ? 'dark' : 'light';
   });
-  const [page, setPage] = useState<Page>('home');
+  const [activeSection, setActiveSection] = useState<SectionId>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileLanguageOpen, setMobileLanguageOpen] = useState(false);
   const mobileLanguagePickerRef = useRef<HTMLDivElement>(null);
@@ -68,6 +69,21 @@ function App() {
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', t.metaTitle);
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', t.metaDescription);
   }, [t]);
+
+  useEffect(() => {
+    const sections = scrollSectionIds
+      .map(id => document.getElementById(id))
+      .filter((section): section is HTMLElement => section !== null);
+    const observer = new IntersectionObserver(entries => {
+      const currentSection = entries
+        .filter(entry => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (currentSection) setActiveSection(currentSection.target.id as SectionId);
+    }, { rootMargin: '-20% 0px -65% 0px', threshold: [0, 0.25, 0.5] });
+
+    sections.forEach(section => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!mobileLanguageOpen) return;
@@ -120,30 +136,32 @@ function App() {
     };
   }, [mobileLanguageOpen]);
 
-  const navigate = (next: Page) => {
-    setPage(next);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+  const navigate = (section: SectionId) => {
+    const target = document.getElementById(section);
+    if (!target) throw new Error(`Unknown page section: ${section}`);
+    setActiveSection(section);
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    target.scrollIntoView({ behavior, block: 'start' });
   };
 
   return (
     <div className="app-shell">
       <header className="topbar">
-        <button className="brand-button" onClick={() => navigate('home')} aria-label={t.homeLinkLabel}>
+        <a className="brand-button" href="#home" onClick={() => setActiveSection('home')} aria-label={t.homeLinkLabel}>
           <Logo />
           <span>aveniq</span>
-        </button>
+        </a>
         <nav className="nav-links" aria-label={t.primaryNavLabel}>
-          {t.nav.slice(0, 4).map((label, index) => {
-            const target = pageIndexes[index];
+          {navigationSectionIds.map((target, index) => {
             return (
-              <button
-                type="button"
+              <a
                 key={target}
-                aria-current={page === target ? 'page' : undefined}
-                onClick={() => navigate(target)}
+                href={`#${target}`}
+                aria-current={activeSection === target ? 'location' : undefined}
+                onClick={() => setActiveSection(target)}
               >
-                {label}
-              </button>
+                {t.nav[index]}
+              </a>
             );
           })}
         </nav>
@@ -229,9 +247,9 @@ function App() {
               ))}
             </div>
           </div>
-          <button type="button" className="header-contact" onClick={() => navigate('contact')}>
-            {t.nav[4]}
-          </button>
+          <a className="header-contact" href="#contact" onClick={() => setActiveSection('contact')}>
+            {t.contactTitle}
+          </a>
         </div>
         <nav
           className="mobile-menu"
@@ -239,32 +257,33 @@ function App() {
           aria-label={t.menuLabel}
           hidden={!mobileMenuOpen}
         >
-          {t.nav.map((label, index) => {
-            const target = pageIndexes[index];
+          {navigationSectionIds.map((target, index) => {
             return (
-              <button
-                type="button"
+              <a
                 key={target}
-                aria-current={page === target ? 'page' : undefined}
+                href={`#${target}`}
+                aria-current={activeSection === target ? 'location' : undefined}
                 onClick={() => {
-                  navigate(target);
+                  setActiveSection(target);
                   setMobileMenuOpen(false);
                 }}
               >
-                {label}
-              </button>
+                {t.nav[index]}
+              </a>
             );
           })}
         </nav>
       </header>
 
-      <main key={page} className="page-content">
-        {page === 'home' && <Home t={t} lang={lang} navigate={navigate} />}
-        {page === 'projects' && <Projects t={t} lang={lang} />}
-        {page === 'services' && <Services t={t} lang={lang} />}
-        {page === 'pricing' && <Pricing t={t} lang={lang} />}
-        {page === 'contact' && <Contact t={t} />}
-        {page === 'faq' && <FAQ t={t} />}
+      <main className="page-content">
+        <Home t={t} lang={lang} navigate={navigate} />
+        <About t={t} />
+        <Services t={t} lang={lang} />
+        <Projects t={t} lang={lang} />
+        <Pricing t={t} lang={lang} />
+        <Testimonials t={t} navigate={navigate} />
+        <Contact t={t} />
+        <FAQ t={t} />
       </main>
 
       <Footer t={t} navigate={navigate} />
@@ -279,10 +298,10 @@ function Home({
 }: {
   t: typeof translations[Language];
   lang: Language;
-  navigate: (page: Page) => void;
+  navigate: (section: SectionId) => void;
 }) {
   return (
-    <>
+    <div id="home" className="home-section scroll-section">
       <section className="hero section-wrap">
         <div className="hero-copy">
           <h1>{t.heroTitle}</h1>
@@ -291,9 +310,14 @@ function Home({
             <button type="button" className="button button-primary" onClick={() => navigate('projects')}>
               {t.heroPrimary}
             </button>
-            <button type="button" className="text-link" onClick={() => navigate('contact')}>
+            <a
+              className="text-link"
+              href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(t.whatsappMessage)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {t.heroSecondary}
-            </button>
+            </a>
           </div>
         </div>
         <div className="hero-visual">
@@ -320,7 +344,7 @@ function Home({
         <div className="section-heading">
           <h2 id="home-projects-title">{t.projectsTitle}</h2>
           <button type="button" className="text-link" onClick={() => navigate('projects')}>
-            {t.heroPrimary}
+            {t.homeProjectsLink}
           </button>
         </div>
         <div className="projects-grid projects-grid--home">
@@ -330,7 +354,18 @@ function Home({
         </div>
       </section>
 
-      <section className="section-wrap process-section">
+    </div>
+  );
+}
+
+function About({ t }: { t: typeof translations[Language] }) {
+  return (
+    <section id="about" className="section-wrap page-section about-section scroll-section" aria-labelledby="about-title">
+      <div className="page-intro">
+        <h2 id="about-title">{t.aboutTitle}</h2>
+        <p>{t.aboutText}</p>
+      </div>
+      <div className="process-section">
         <div className="process-intro">
           <h2>{t.processTitle}</h2>
         </div>
@@ -342,8 +377,30 @@ function Home({
             </article>
           ))}
         </div>
-      </section>
-    </>
+      </div>
+    </section>
+  );
+}
+
+function Testimonials({
+  t,
+  navigate,
+}: {
+  t: typeof translations[Language];
+  navigate: (section: SectionId) => void;
+}) {
+  return (
+    <section id="testimonials" className="section-wrap page-section testimonials-section scroll-section" aria-labelledby="testimonials-title">
+      <div className="page-intro">
+        <h2 id="testimonials-title">{t.testimonialsTitle}</h2>
+      </div>
+      <div className="testimonials-note">
+        <p>{t.testimonialsNote}</p>
+        <button type="button" className="text-link" onClick={() => navigate('contact')}>
+          {t.testimonialsContact}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -381,9 +438,9 @@ function ProjectItem({
 
 function Projects({ t, lang }: { t: typeof translations[Language]; lang: Language }) {
   return (
-    <section className="section-wrap page-section" aria-labelledby="projects-title">
+    <section id="projects" className="section-wrap page-section scroll-section" aria-labelledby="projects-title">
       <div className="page-intro">
-        <h1 id="projects-title">{t.projectsTitle}</h1>
+        <h2 id="projects-title">{t.projectsTitle}</h2>
         <p>{t.projectsIntro}</p>
       </div>
       <div className="projects-grid projects-grid--all">
@@ -397,9 +454,9 @@ function Projects({ t, lang }: { t: typeof translations[Language]; lang: Languag
 
 function Services({ t, lang }: { t: typeof translations[Language]; lang: Language }) {
   return (
-    <section className="section-wrap page-section" aria-labelledby="services-title">
+    <section id="services" className="section-wrap page-section scroll-section" aria-labelledby="services-title">
       <div className="page-intro">
-        <h1 id="services-title">{t.servicesTitle}</h1>
+        <h2 id="services-title">{t.servicesTitle}</h2>
         <p>{t.servicesIntro}</p>
       </div>
       <div className="services-list">
@@ -409,7 +466,7 @@ function Services({ t, lang }: { t: typeof translations[Language]; lang: Languag
               <h2>{service.title[lang]}</h2>
               <p>{service.text[lang]}</p>
             </div>
-            <p className="service-price">{t.from} {service.price}</p>
+            <p className="service-price">{service.price ? `${t.from} ${service.price}` : t.onRequest}</p>
           </article>
         ))}
       </div>
@@ -419,42 +476,46 @@ function Services({ t, lang }: { t: typeof translations[Language]; lang: Languag
 
 function Pricing({ t, lang }: { t: typeof translations[Language]; lang: Language }) {
   return (
-    <section className="section-wrap page-section" aria-labelledby="pricing-title">
+    <section id="pricing" className="section-wrap page-section pricing-section scroll-section" aria-labelledby="pricing-title" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <div className="page-intro">
-        <h1 id="pricing-title">{t.pricingTitle}</h1>
+        <h2 id="pricing-title">{t.pricingTitle}</h2>
         <p>{t.pricingIntro}</p>
       </div>
-      <div className="pricing-table-wrap">
-        <table className="pricing-table">
-          <thead>
-            <tr>
-              <th scope="col">{t.offer}</th>
-              <th scope="col">{t.details}</th>
-              <th scope="col">{t.price}</th>
-              <th scope="col"><span className="visually-hidden">{t.order}</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {services.map(service => {
-              const message = encodeURIComponent(`${t.order}: ${service.title[lang]}`);
-              const href = `https://wa.me/${whatsappNumber}?text=${message}`;
-              return (
-                <tr key={service.id}>
-                  <th scope="row" data-label={t.offer}>{service.title[lang]}</th>
-                  <td data-label={t.details}>
-                    <p>{service.text[lang]}</p>
-                    <ul>
-                      {service.includes[lang].map(item => <li key={item}>{item}</li>)}
-                    </ul>
-                  </td>
-                  <td className="pricing-value" data-label={t.price}>{t.from} {service.price}</td>
-                  <td data-label={t.order}><a className="text-link" href={href} target="_blank" rel="noopener noreferrer">{t.order}</a></td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="pricing-offers">
+        {pricingOffers.map((offer, index) => {
+          const message = encodeURIComponent(t.pricingWhatsappMessage(offer.title[lang]));
+          const href = `https://wa.me/${whatsappNumber}?text=${message}`;
+          return (
+            <article className={`pricing-offer${index === 1 ? ' pricing-offer--featured' : ''}`} key={offer.id}>
+              <div className="pricing-offer-intro">
+                <h2>{offer.title[lang]}</h2>
+                <p>{offer.text[lang]}</p>
+              </div>
+              <p className="pricing-price">
+                {offer.startingFrom && <span className="pricing-price-label">{t.pricingStartingFrom}</span>}
+                <strong dir="ltr">{offer.price}</strong>
+              </p>
+              <a className="pricing-order-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${t.pricingOfferButton}: ${offer.title[lang]}`}>
+                {t.pricingOfferButton}
+              </a>
+            </article>
+          );
+        })}
       </div>
+      <aside className="pricing-contact">
+        <div>
+          <h2>{t.pricingContactTitle}</h2>
+          <p>{t.pricingContactText}</p>
+        </div>
+        <a
+          className="pricing-contact-link"
+          href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(t.pricingContactMessage)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t.pricingContactButton}
+        </a>
+      </aside>
     </section>
   );
 }
@@ -480,9 +541,9 @@ function Contact({ t }: { t: typeof translations[Language] }) {
   };
 
   return (
-    <section className="section-wrap page-section contact-page" aria-labelledby="contact-title">
+    <section id="contact" className="section-wrap page-section contact-page scroll-section" aria-labelledby="contact-title">
       <div className="page-intro">
-        <h1 id="contact-title">{t.contactTitle}</h1>
+        <h2 id="contact-title">{t.contactTitle}</h2>
         <p>{t.contactText}</p>
         <div className="contact-options">
           <a
@@ -531,8 +592,8 @@ function FAQ({ t }: { t: typeof translations[Language] }) {
   const [open, setOpen] = useState(0);
 
   return (
-    <section className="section-wrap page-section faq-page" aria-labelledby="faq-title">
-      <div className="page-intro"><h1 id="faq-title">{t.faqTitle}</h1></div>
+    <section id="faq" className="section-wrap page-section faq-page scroll-section" aria-labelledby="faq-title">
+      <div className="page-intro"><h2 id="faq-title">{t.faqTitle}</h2></div>
       <div className="faq-list">
         {t.faq.map((item, index) => {
           const answerId = `faq-answer-${index}`;
@@ -562,7 +623,7 @@ function Footer({
   navigate,
 }: {
   t: typeof translations[Language];
-  navigate: (page: Page) => void;
+  navigate: (section: SectionId) => void;
 }) {
   return (
     <footer className="site-footer">
