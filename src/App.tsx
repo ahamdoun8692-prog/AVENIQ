@@ -498,10 +498,20 @@ function NextMoveSection({ locale, copy }: { locale: Locale; copy: SiteContent }
               <span className="eyebrow-dot" />
               {copy.nextMove.eyebrow}
             </p>
-            <h2>
-              THE <span>NEXT</span>
-              <br />
-              MOVE<span className="next-move-period">.</span>
+            <h2 className={locale === "ar" ? "next-move-heading-arabic" : undefined}>
+              {locale === "ar" ? (
+                <>
+                  <span>الخطوة</span>
+                  <br />
+                  <span>التالية</span>
+                </>
+              ) : (
+                <>
+                  THE <span>NEXT</span>
+                  <br />
+                  MOVE<span className="next-move-period">.</span>
+                </>
+              )}
             </h2>
           </ContentBlock>
           <ContentBlock className="next-move-summary" delay={0.08} direction="right">

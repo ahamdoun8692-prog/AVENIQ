@@ -141,8 +141,8 @@ button {
 }
 
 .brand-symbol {
-  width: 80px;
-  height: 60px;
+  width: 72px;
+  height: 54px;
   display: block;
   flex: 0 0 auto;
   object-fit: contain;
@@ -500,6 +500,20 @@ button {
 
 .next-move-heading h2 > span:first-child {
   color: var(--red);
+}
+
+.next-move-heading h2.next-move-heading-arabic > span:first-child {
+  color: #fff;
+}
+
+.next-move-heading h2.next-move-heading-arabic > span:nth-of-type(2) {
+  color: var(--red);
+}
+
+.next-move-heading h2.next-move-heading-arabic {
+  font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  letter-spacing: 0;
+  line-height: 1.08;
 }
 
 .next-move-period {
@@ -2117,6 +2131,12 @@ button {
 @media (max-width: 780px) {
   .page-width {
     width: min(100% - 42px, var(--page));
+  }
+
+  .home-visual {
+    background-position: center, center top;
+    background-size: auto, auto 100svh;
+    background-attachment: scroll;
   }
 
   .header-inner {
